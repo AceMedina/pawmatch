@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import tempfile
 import threading
 import time
@@ -14,7 +15,7 @@ from functools import wraps
 from datetime import datetime, timezone
 from pathlib import Path
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 
 BASE_DIR = Path(__file__).parent
 load_dotenv(BASE_DIR / ".env")
@@ -36,10 +37,26 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     MAX_CONTENT_LENGTH=6 * 1024 * 1024,   # biggest request body: a 5 MB photo plus form fields
 )
-IMAGES_DIR = BASE_DIR / "static" / "images"
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
-DATA_DIR = BASE_DIR / "data"
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+SEED_DATA_DIR = BASE_DIR / "data"
+STATIC_IMAGES_DIR = BASE_DIR / "static" / "images"
+
+if IS_VERCEL:
+    DATA_DIR = Path("/tmp/pawmatch_data")
+    IMAGES_DIR = Path("/tmp/pawmatch_uploads")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+    for _fname in ("pets.json", "requests.json"):
+        _dst = DATA_DIR / _fname
+        _src = SEED_DATA_DIR / _fname
+        if not _dst.exists() and _src.exists():
+            shutil.copy2(_src, _dst)
+else:
+    DATA_DIR = SEED_DATA_DIR
+    IMAGES_DIR = STATIC_IMAGES_DIR
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
 PETS_FILE = DATA_DIR / "pets.json"
 REQUESTS_FILE = DATA_DIR / "requests.json"
 
@@ -67,6 +84,7 @@ def _read_json(path, default):
 
 def _write_json(path, data):
     """Write atomically (temp file, then rename) so a crash never leaves half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -97,8 +115,7 @@ def save_requests(requests_list):
 
 def set_pet_status(pet_id, status):
     """Change a pet's status (Available / Pending / Adopted) and save it to pets.json.
-    Returns the updated pet, or None if the pet or status is not valid.
-    Step 4 (admin) will use this when a request is approved or rejected."""
+    Returns the updated pet, or None if the pet or status is not valid."""
     if status not in PET_STATUSES:
         return None
     with DATA_LOCK:
@@ -152,11 +169,18 @@ def filter_pets(args):
 @app.template_filter("photo_src")
 def photo_src(photo):
     """A pet's photo as a web address: external links stay as they are,
-    uploaded / local files are served from static/images/."""
+    uploaded / local files are served from static/images/ (or /uploads on Vercel)."""
     photo = photo or ""
     if photo.startswith("http"):
         return photo
+    if IS_VERCEL and (IMAGES_DIR / photo).exists():
+        return url_for("uploaded_image", filename=photo)
     return url_for("static", filename="images/" + photo)
+
+
+@app.route("/uploads/<path:filename>")
+def uploaded_image(filename):
+    return send_from_directory(IMAGES_DIR, filename)
 
 
 def collage_pets(pets, positions=(6, 8, 2, 3), count=4):
