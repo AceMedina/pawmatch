@@ -1,0 +1,59 @@
+/* PawMatch - adoption request modal + receipt (scales from mobile to 4K TV) */
+.rq-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(43,33,24,.55); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.rq-backdrop[hidden] { display: none; }
+.rq-dialog { position: relative; width: min(clamp(520px, 38vw, 720px), 100%); max-height: 92vh; max-height: 92svh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--paper); border: 1.5px solid var(--ink); box-shadow: 0 8px 0 rgba(43,33,24,.22); padding: clamp(32px, 2.8vw, 48px) clamp(28px, 2.6vw, 44px) clamp(26px, 2.2vw, 36px); transform: rotate(-.4deg); }
+.rq-dialog:focus { outline: none; }
+.rq-dialog .tape { top: -12px; }
+.rq-dialog h2 { font-size: clamp(28px, 2.6vw, 44px); line-height: 1.1; margin: 8px 0 16px; }
+.rq-dialog h2 span { color: var(--terracotta); }
+.rq-close { position: absolute; top: 14px; right: 14px; background: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 14px;
+  font: 600 14px var(--sans); color: var(--ink); cursor: pointer; }
+.rq-close:hover { background: rgba(43,33,24,.08); }
+
+.rq-pet { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1.5px dashed var(--ink); }
+.rq-pet-photo { width: clamp(68px, 5.5vw, 96px); height: clamp(68px, 5.5vw, 96px); flex: none; border: 1.5px solid var(--ink); font-size: 10px; }
+.rq-pet .meta { margin: 0; font-size: clamp(14px, 1.05vw, 18px); }
+
+.rq-field { margin-bottom: 16px; }
+.rq-field label { display: block; font: 600 clamp(14px, 1.05vw, 18px) var(--sans); margin-bottom: 6px; }
+.rq-field input, .rq-field textarea, .rq-select { width: 100%; font: clamp(15px, 1.05vw, 18px) var(--sans); color: var(--ink); background: var(--cream);
+  border: 1.5px solid var(--ink); border-radius: 10px; padding: clamp(10px, 0.85vw, 14px) 14px; }
+.rq-field textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
+.rq-select { appearance: none; padding-right: 40px; cursor: pointer;
+  background: var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232B2118' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.rq-field input:focus-visible, .rq-field textarea:focus-visible, .rq-select:focus-visible { outline: 3px solid var(--terracotta); outline-offset: 2px; }
+.rq-field [aria-invalid="true"] { border-color: var(--terracotta); background-color: #FBEDE8; }
+.rq-error { color: var(--terracotta); font: 600 13px var(--sans); margin-top: 6px; }
+.rq-error[hidden] { display: none; }
+.rq-count { font-size: 12px; color: var(--ink-soft); text-align: right; margin-top: 4px; }
+.rq-alert { background: #FBEDE8; border: 1.5px dashed var(--terracotta); color: var(--ink); padding: 10px 14px; margin-bottom: 16px; font-size: 14px; }
+.rq-alert[hidden] { display: none; }
+
+.rq-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.rq-actions .btn:disabled, .btn:disabled { opacity: .65; cursor: not-allowed; transform: none; }
+
+/* Receipt */
+.rq-ticket { position: relative; background: var(--cream); border: 1.5px dashed var(--ink); padding: 24px 20px 20px; margin: 20px 0 16px; text-align: center; }
+.rq-ticket .stamp { position: absolute; top: -14px; right: 14px; background: var(--paper); }
+.rq-ticket-label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+.rq-ticket-id { font: 700 clamp(34px, 3.4vw, 54px) var(--serif); color: var(--terracotta); letter-spacing: .04em; margin: 4px 0 12px; }
+.rq-summary { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 18px 0 0; padding-top: 14px; border-top: 1.5px solid var(--ink); text-align: left; font-size: clamp(14px, 1vw, 17px); }
+.rq-summary dt { font-weight: 600; }
+.rq-summary dd { margin: 0; overflow-wrap: anywhere; }
+.rq-next { line-height: 1.6; margin-bottom: 12px; }
+
+/* The pet panel's disabled "Request sent" button */
+.panel-actions .btn:disabled { background: var(--ink-soft); border-color: var(--ink-soft); }
+
+@media (max-width: 720px) {
+  .rq-backdrop { align-items: flex-end; padding: 0; }
+  .rq-dialog { width: 100%; max-height: 94vh; max-height: 94svh; border-width: 1.5px 0 0; transform: none; box-shadow: none;
+    padding: 32px 20px calc(24px + env(safe-area-inset-bottom)); }
+  .rq-actions .btn { flex: 1 1 100%; text-align: center; }
+  .rq-field input, .rq-field textarea, .rq-select { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rq-backdrop:not([hidden]) .rq-dialog { animation: rq-in .28s var(--ease-expo); }
+  @keyframes rq-in { from { opacity: 0; transform: translateY(18px) rotate(-.4deg); } }
+}

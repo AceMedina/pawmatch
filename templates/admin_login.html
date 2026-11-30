@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Staff sign in | PawMatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/board.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="ad-login-page">
+  <main class="ad-login">
+    <div class="rq-dialog ad-login-card">
+      <div class="tape"></div>
+      <p class="eyebrow">SHELTER STAFF ONLY</p>
+      <h1>Staff sign in</h1>
+      <p class="tr-help">Looking to adopt a pet? You don’t need an account—head back to the board to apply or track your request.</p>
+      <form method="post" action="{{ url_for('admin_login') }}">
+        {% if error %}<p class="rq-alert" role="alert">{{ error }}</p>{% endif %}
+        <div class="rq-field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+        </div>
+        <div class="rq-actions">
+          <button class="btn" type="submit">Sign in</button>
+          <a class="btn btn--outline" href="{{ url_for('index') }}">Back to board</a>
+        </div>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

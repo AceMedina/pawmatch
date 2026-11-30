@@ -1,0 +1,10 @@
+{% from "_macros.html" import pet_card %}
+{% for pet in pets %}
+  {{ pet_card(pet, [-1, 1, -2, 2, 1, -1][loop.index0 % 6], true) }}
+{% else %}
+  <div class="empty">
+    <h3>No pets match your search</h3>
+    <p>Try a different name or breed, or remove a filter.</p>
+    <button type="button" class="btn btn--outline" data-clear>Clear filters</button>
+  </div>
+{% endfor %}

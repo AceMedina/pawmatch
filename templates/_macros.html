@@ -1,0 +1,165 @@
+{# Shared pieces: navigation, pet card, and the pet details panel #}
+
+{% macro nav() %}
+<header class="nav">
+  <a class="brand" href="#top">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="10" r="2.2"/><circle cx="9.5" cy="5.5" r="2.2"/><circle cx="14.5" cy="5.5" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M12 11c-3.5 0-6 3-6 5.5 0 2 1.7 3 3.2 2.6 1-.3 1.8-.6 2.8-.6s1.8.3 2.8.6c1.5.4 3.2-.6 3.2-2.6 0-2.5-2.5-5.5-6-5.5z"/></svg>
+    PawMatch
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+  <nav id="nav-links" class="nav-links" aria-label="Main">
+    <a href="#browse" data-section="browse">Browse pets</a>
+    <a href="#how-it-works" data-section="how-it-works">How it works</a>
+    <a href="#about" data-section="about">About us</a>
+    <a href="#browse" data-action="show-favorites">Favorites</a>
+    <button type="button" class="btn btn--outline btn--small" data-action="track-request">Track request</button>
+  </nav>
+</header>
+{% endmacro %}
+
+{# The whole card opens the details panel (the pet's name is the real button). #}
+{% macro pet_card(pet, tilt, full=false, eager=false) %}
+<article class="card" data-tilt="{{ tilt }}">
+  <div class="tape"></div>
+  <div class="ph" data-bg="{{ pet.color }}">
+    {% if pet.photo %}<img src="{{ pet.photo if pet.photo.startswith('http') else url_for('static', filename='images/' ~ pet.photo) }}" alt="{{ pet.name }}, {{ pet.species|lower }} up for adoption" {% if not eager %}loading="lazy"{% endif %}>{% else %}PHOTO{% endif %}
+  </div>
+  <div class="card-head">
+    <h3><button type="button" class="card-open" data-open="{{ pet.id }}" aria-label="View details for {{ pet.name }}">{{ pet.name }}</button></h3>
+    <button class="heart" type="button" data-id="{{ pet.id }}" aria-pressed="false" aria-label="Save {{ pet.name }} to favorites">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>
+    </button>
+  </div>
+  <p class="meta">{{ pet.species }}{% if pet.breed %} · {{ pet.breed }}{% endif %} · {{ pet.age }}{% if full %} · {{ pet.gender }}{% endif %}</p>
+  <span class="stamp stamp--{{ pet.status|lower }}">{{ pet.status|upper }}</span>
+</article>
+{% endmacro %}
+
+{% macro panel() %}
+<div class="overlay" id="overlay" hidden></div>
+<aside class="panel" id="pet-panel" role="dialog" aria-modal="true" aria-labelledby="panel-name" aria-hidden="true">
+  <button class="panel-close" type="button" id="panel-close" aria-label="Close pet details">Close</button>
+  <div class="ph panel-photo" id="panel-photo">PHOTO</div>
+  <div class="panel-title">
+    <h2 id="panel-name"></h2>
+    <span class="stamp" id="panel-status"></span>
+  </div>
+  <p class="meta" id="panel-meta"></p>
+  <p class="panel-about" id="panel-about"></p>
+  <dl class="facts" id="panel-facts"></dl>
+  <p class="panel-note" id="panel-note" hidden></p>
+  <div class="panel-actions">
+    <button class="btn" id="panel-request" type="button">Request to adopt</button>
+    <button class="heart heart--panel" id="panel-heart" type="button" data-id="" aria-pressed="false" aria-label="Save to favorites">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>
+      <span>Save to favorites</span>
+    </button>
+  </div>
+</aside>
+{% endmacro %}
+
+{# Adoption request modal: form view + receipt view (opened from the pet details panel) #}
+{% macro request_modal() %}
+<div class="rq-backdrop" id="request-modal" hidden>
+  <div class="rq-dialog" role="dialog" aria-modal="true" aria-labelledby="rq-title" tabindex="-1">
+    <div class="tape"></div>
+    <button class="rq-close" type="button" id="rq-close" aria-label="Close adoption request">Close</button>
+
+    <section id="rq-form-view">
+      <p class="eyebrow">NO ACCOUNT NEEDED · ADOPTION REQUEST</p>
+      <h2 id="rq-title">Request to adopt <span id="rq-pet-name"></span></h2>
+      <div class="rq-pet">
+        <div class="ph rq-pet-photo" id="rq-pet-photo"></div>
+        <p class="meta" id="rq-pet-meta"></p>
+      </div>
+
+      <form id="request-form" novalidate>
+        <p class="rq-alert" id="rq-form-error" role="alert" hidden></p>
+
+        <div class="rq-field">
+          <label for="rq-name">Full name</label>
+          <input id="rq-name" name="full_name" type="text" autocomplete="name" maxlength="80" required aria-describedby="rq-err-full_name">
+          <p class="rq-error" id="rq-err-full_name" hidden></p>
+        </div>
+
+        <div class="rq-field">
+          <label for="rq-contact">Email or phone number</label>
+          <input id="rq-contact" name="contact" type="text" inputmode="email" autocomplete="email" maxlength="120" required aria-describedby="rq-err-contact">
+          <p class="rq-error" id="rq-err-contact" hidden></p>
+        </div>
+
+        <div class="rq-field">
+          <label for="rq-home">Home type</label>
+          <select id="rq-home" name="home_type" class="rq-select" required aria-describedby="rq-err-home_type">
+            <option value="">Choose one...</option>
+            <option>House with yard</option>
+            <option>House, no yard</option>
+            <option>Apartment / condo</option>
+            <option>Other</option>
+          </select>
+          <p class="rq-error" id="rq-err-home_type" hidden></p>
+        </div>
+
+        <div class="rq-field">
+          <label for="rq-reason">Why would you like to adopt <span class="rq-pet-inline"></span>?</label>
+          <textarea id="rq-reason" name="reason" rows="4" maxlength="1000" required aria-describedby="rq-err-reason rq-count"></textarea>
+          <p class="rq-count" id="rq-count">0 / 1000</p>
+          <p class="rq-error" id="rq-err-reason" hidden></p>
+        </div>
+
+        <div class="rq-actions">
+          <button class="btn" id="rq-submit" type="submit">Send request</button>
+          <button class="btn btn--outline" id="rq-cancel" type="button">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="rq-receipt" hidden>
+      <p class="eyebrow">ALL DONE</p>
+      <h2 id="rq-receipt-title">Request sent!</h2>
+      <div class="rq-ticket">
+        <span class="stamp">SUBMITTED</span>
+        <p class="rq-ticket-label">Your Request ID</p>
+        <p class="rq-ticket-id" id="rq-receipt-id" aria-live="polite"></p>
+        <button class="btn btn--outline btn--small" id="rq-copy" type="button">Copy ID</button>
+        <dl class="rq-summary" id="rq-receipt-facts"></dl>
+      </div>
+      <p class="rq-next">No account needed—our adoption counselor will review your request and reach out using the contact you gave. Keep your Request ID so you can track your status anytime.</p>
+      <div class="rq-actions">
+        <button class="btn" id="rq-done" type="button">Done</button>
+        <button class="btn btn--outline" id="rq-track" type="button">Track this request</button>
+      </div>
+    </section>
+  </div>
+</div>
+{% endmacro %}
+
+{# Track request modal: look up an adoption request by Request ID or contact #}
+{% macro track_modal() %}
+<div class="rq-backdrop" id="track-modal" hidden>
+  <div class="rq-dialog" role="dialog" aria-modal="true" aria-labelledby="tr-title" tabindex="-1">
+    <div class="tape"></div>
+    <button class="rq-close" type="button" id="tr-close" aria-label="Close request tracker">Close</button>
+    <p class="eyebrow">NO ACCOUNT NEEDED · TRACK YOUR REQUEST</p>
+    <h2 id="tr-title">Where is my request?</h2>
+    <p class="tr-help">Enter your Request ID (like PM-0001), or the email or phone number you used on the form.</p>
+
+    <form id="track-form" novalidate>
+      <div class="rq-field">
+        <label for="tr-q">Request ID, email or phone</label>
+        <div class="tr-row">
+          <input id="tr-q" name="q" type="text" autocomplete="off" autocapitalize="characters" maxlength="120" aria-describedby="tr-error">
+          <button class="btn" id="tr-submit" type="submit">Check status</button>
+        </div>
+        <p class="rq-error" id="tr-error" role="alert" hidden></p>
+      </div>
+    </form>
+    <div class="tr-saved" id="tr-saved" hidden>
+      <span>Sent from this browser:</span>
+      <span class="tr-chips" id="tr-chips"></span>
+    </div>
+
+    <div class="tr-results" id="tr-results" aria-live="polite"></div>
+  </div>
+</div>
+{% endmacro %}
